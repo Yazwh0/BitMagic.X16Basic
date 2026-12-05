@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { BasicLaunchConfiguration, bitMagicConfiguration, buildProject, debugModeAssembly, parseJsonWithComments } from './launch';
 import { LiveMonitor } from './live';
 import { ScreenPanel } from './screen';
+import { registerDocs } from './docs';
 import { registerEditorSupport } from './editor';
 import { writeProject } from './template';
 import { registerPrgCommands } from './prg';
@@ -20,6 +21,7 @@ export function activate(context: vscode.ExtensionContext) {
     const live = new LiveMonitor();
     const screen = new ScreenPanel(output);
     registerEditorSupport(context);
+    registerDocs(context);
     registerPrgCommands(context, output);
 
     context.subscriptions.push(

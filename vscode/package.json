@@ -36,6 +36,9 @@
         "onDebugDynamicConfigurations:x16basic"
     ],
     "contributes": {
+        "bitMagicX16Documentation.languages": [
+            "x16basic"
+        ],
         "languages": [
             {
                 "id": "x16basic",
@@ -331,7 +334,7 @@
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
         "debugmode": "node scripts/copy-debugmode.js",
-        "test": "node --test out/test/launch.test.js out/test/analysis.test.js out/test/keys.test.js out/test/template.test.js out/test/spelling.test.js out/test/prg.test.js",
+        "test": "node --test out/test/launch.test.js out/test/analysis.test.js out/test/keys.test.js out/test/template.test.js out/test/spelling.test.js out/test/docLink.test.js out/test/prg.test.js",
         "tool": "node scripts/copy-tool.js",
         "dev": "node scripts/dev-build.js"
     },

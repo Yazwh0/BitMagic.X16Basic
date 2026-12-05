@@ -1,6 +1,8 @@
 // Editor support for BASIC files: problems as you type, and hovers for keywords and line numbers.
 import * as vscode from 'vscode';
 import { analyse, lineReferences, parseLines } from './analysis';
+import { docsTarget, formatAddsDetail, keywordAt, showLink } from './docLink';
+import { docsApi } from './docs';
 import { helpFor } from './keywords';
 
 export function registerEditorSupport(context: vscode.ExtensionContext) {
@@ -48,7 +50,7 @@ function findTarget(document: vscode.TextDocument, position: vscode.Position): {
     return reference ? { target: reference.target, range: new vscode.Range(position.line, reference.start, position.line, reference.end) } : undefined;
 }
 
-function provideHover(document: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
+async function provideHover(document: vscode.TextDocument, position: vscode.Position): Promise<vscode.Hover | undefined> {
     // GOTO 100: show line 100
     const reference = findTarget(document, position);
     if (reference) {
@@ -60,20 +62,46 @@ function provideHover(document: vscode.TextDocument, position: vscode.Position):
         return new vscode.Hover(md, reference.range);
     }
 
-    const range = document.getWordRangeAtPosition(position, /[A-Za-z][A-Za-z0-9]*\$?/);
-    if (!range)
+    const found = keywordAt(document.lineAt(position.line).text, position.character);
+    if (!found)
         return undefined;
-
-    const word = document.getText(range);
-    const next = document.getText(new vscode.Range(range.end, range.end.translate(0, 1)));
-    const help = helpFor(word, next);
+    const help = helpFor(found.keyword, '');
     if (!help)
         return undefined;
 
     const md = new vscode.MarkdownString();
     md.appendCodeblock(help.syntax, 'x16basic');
     md.appendMarkdown(help.help);
-    return new vscode.Hover(md, range);
+    await addReference(md, found.keyword, help.syntax);
+    return new vscode.Hover(md, new vscode.Range(position.line, found.start, position.line, found.end));
+}
+
+/**
+ * With the X16 Reference installed: a link to the keyword's entry, and its FORMAT line when that says more than the
+ * syntax above. The link works before the reference has downloaded anything (it downloads when clicked); the FORMAT
+ * line only shows once it has.
+ */
+async function addReference(md: vscode.MarkdownString, keyword: string, syntax: string) {
+    const target = docsTarget(keyword);
+    if (!target || !vscode.extensions.getExtension('yazwh0.bitmagic-x16documentation'))
+        return;
+
+    const api = docsApi();
+    if (api) {
+        try {
+            const [entry] = await api.lookup(target);
+            if (entry?.signature && formatAddsDetail(entry.signature, syntax)) {
+                md.appendMarkdown('\n\n*In the X16 Reference:*');
+                md.appendCodeblock(entry.signature, 'x16basic');
+            }
+        } catch {
+            // the reference had a problem: just the link, then
+        }
+    }
+
+    const key = process.platform === 'darwin' ? 'Cmd+F1' : 'Ctrl+F1';
+    md.appendMarkdown(`\n\n[Open in the X16 Reference](${showLink(target)}) (${key})`);
+    md.isTrusted = { enabledCommands: ['x16docs.show'] };
 }
 
 /** Go to definition on a GOTO or GOSUB's number goes to that line. */

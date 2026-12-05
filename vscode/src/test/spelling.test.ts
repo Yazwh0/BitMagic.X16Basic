@@ -5,20 +5,24 @@ import * as os from 'os';
 import * as path from 'path';
 import { basicWords, cspellJson, wordList, wordListPath } from '../spelling';
 import { writeProject } from '../template';
+import { tokeniserKeywords } from '../keywordList';
 
 // the tokeniser's keywords, read from its source, so a keyword added there can't be missed here
-function tokeniserKeywords(): string[] {
+function csharpKeywords(): string[] {
     const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'src', 'BitMagic.X16Basic', 'KeywordTable.cs'), 'utf8');
     const table = source.substring(source.indexOf('public static KeywordTable Default'));
     return [...table.matchAll(/"([^"]+)"/g)].map(m => m[1]).filter(k => /[A-Z]/.test(k));
 }
 
-test('every keyword the tokeniser knows is a word', () => {
-    const keywords = tokeniserKeywords();
+test('the keyword list is the tokeniser\'s, in the same order', () => {
+    const keywords = csharpKeywords();
     assert.ok(keywords.length > 140, `only ${keywords.length} keywords found in KeywordTable.cs`);
+    assert.deepEqual([...tokeniserKeywords], keywords);
+});
 
+test('every keyword is a word', () => {
     const words = new Set(basicWords);
-    const missing = keywords.map(k => k.replace(/[$(#]/g, '')).filter(w => !words.has(w));
+    const missing = tokeniserKeywords.map(k => k.replace(/[$(#]/g, '')).filter(w => !words.has(w));
     assert.deepEqual(missing, []);
 });
 

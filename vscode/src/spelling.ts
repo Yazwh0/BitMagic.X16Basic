@@ -1,23 +1,24 @@
 // The BASIC keywords as words for a spell checker, so Code Spell Checker (cspell) doesn't flag GOSUB, VPOKE and the
 // rest. New projects get them in .vscode/x16basic-words.txt, used by their cspell.json. No vscode dependency.
 //
-// These are KeywordTable.Default's keywords (src/BitMagic.X16Basic/KeywordTable.cs), without the $, ( and # that
-// some end in. cspell splits words at digits, so I2CPOKE's letters after the digit are here too. A test checks
-// none are missing.
+// The words are the tokeniser's keywords (keywordList.ts) without the $, ( and # some end in. cspell splits words
+// at digits, so I2CPOKE's letters after the digit are words too.
 
-export const basicWords: readonly string[] = [
-    'ABS', 'AND', 'ASC', 'ATN', 'BANK', 'BANNER', 'BASLOAD', 'BIN', 'BINPUT', 'BLOAD', 'BOOT', 'BSAVE', 'BVERIFY',
-    'BVLOAD', 'CHAR', 'CHR', 'CLOSE', 'CLR', 'CLS', 'CMD', 'CODEX', 'COLOR', 'CONT', 'COS', 'CPEEK', 'CPOKE', 'DATA',
-    'DEF', 'DIM', 'DOS', 'EDIT', 'END', 'EXEC', 'EXP', 'FMCHORD', 'FMDRUM', 'FMFREQ', 'FMINIT', 'FMINST', 'FMNOTE',
-    'FMPAN', 'FMPLAY', 'FMPOKE', 'FMVIB', 'FMVOL', 'FN', 'FOR', 'FRAME', 'FRE', 'GEOS', 'GET', 'GO', 'GOSUB', 'GOTO',
-    'HELP', 'HEX', 'I2CPEEK', 'I2CPOKE', 'IF', 'INPUT', 'INT', 'JOY', 'KEYMAP', 'LEFT', 'LEN', 'LET', 'LINE',
-    'LINPUT', 'LIST', 'LOAD', 'LOCATE', 'LOG', 'MB', 'MENU', 'MID', 'MON', 'MOUSE', 'MOVSPR', 'MWHEEL', 'MX', 'MY',
-    'NEW', 'NEXT', 'NOT', 'OLD', 'ON', 'OPEN', 'OR', 'OVAL', 'PEEK', 'POINTER', 'POKE', 'POS', 'POWEROFF', 'PRINT',
-    'PSET', 'PSGCHORD', 'PSGFREQ', 'PSGINIT', 'PSGNOTE', 'PSGPAN', 'PSGPLAY', 'PSGVOL', 'PSGWAV', 'READ', 'REBOOT',
-    'RECT', 'REM', 'REN', 'RESET', 'RESTORE', 'RETURN', 'RIGHT', 'RING', 'RND', 'RPT', 'RUN', 'SAVE', 'SCREEN', 'SGN',
-    'SIN', 'SLEEP', 'SPC', 'SPRITE', 'SPRMEM', 'SQR', 'STEP', 'STOP', 'STR', 'STRPTR', 'SYS', 'TAB', 'TAN', 'TATTR',
-    'TDATA', 'TEST', 'THEN', 'TILE', 'TO', 'USR', 'VAL', 'VERIFY', 'VLOAD', 'VPEEK', 'VPOKE', 'WAIT',
-];
+import { tokeniserKeywords } from './keywordList';
+
+function words(): string[] {
+    const found = new Set<string>();
+    for (const keyword of tokeniserKeywords) {
+        const word = keyword.replace(/[$(#]/g, '');
+        found.add(word);
+        for (const run of word.split(/[0-9]+/))
+            if (run.length >= 4 && run !== word)
+                found.add(run);
+    }
+    return [...found].sort();
+}
+
+export const basicWords: readonly string[] = words();
 
 /** Where the word list goes in a project. */
 export const wordListPath = '.vscode/x16basic-words.txt';
