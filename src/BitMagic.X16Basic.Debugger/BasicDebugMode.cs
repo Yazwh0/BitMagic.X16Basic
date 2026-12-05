@@ -232,17 +232,7 @@ public sealed partial class BasicDebugMode : IX16DebugMode
         if (_program == null)
             return DebugModeStop.Continue;
 
-        var start = _memory.ReadWord(_symbols.Txttab);
-        var image = _program.ToMemoryImage(start);
-        _memory.WriteBytes(start, image);
-        var end = start + image.Length;
-        _memory.WriteWord(_symbols.Vartab, end);
-        _memory.WriteWord(_symbols.Arytab, end);
-        _memory.WriteWord(_symbols.Strend, end);
-        _map = _program.CreateSourceMap(start);
-        _image = image;
-
-        _host.Logger.LogLine($"Loaded the program at ${start:X4} to ${end - 1:X4}.");
+        LoadImage();
 
         if (_settings.Run)
             Exec("RUN");
@@ -268,6 +258,10 @@ public sealed partial class BasicDebugMode : IX16DebugMode
 
     private DebugModeStop OnStatement()
     {
+        var rerun = _pendingRerun;
+        if (rerun != null)
+            return RunAgain(rerun);
+
         var curlin = Curlin;
         if (IsDirect(curlin))
             return DebugModeStop.Continue;
@@ -572,7 +566,10 @@ public sealed partial class BasicDebugMode : IX16DebugMode
         if (isListing)
             _listingBreakpoints = breakpoints;
         else
+        {
             _fileBreakpoints = breakpoints;
+            _fileBreakpointRequest = arguments;
+        }
 
         var merged = new Dictionary<int, BasicBreakpoint>(_fileBreakpoints);
         foreach (var (line, b) in _listingBreakpoints)

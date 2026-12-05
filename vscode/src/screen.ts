@@ -5,16 +5,19 @@ import { isBasicSession } from './live';
 import { x16Key } from './keys';
 
 const framesPerSecond = 20;
+const pausedEvery = 10;     // while paused, a frame every this many ticks (2 a second), in case the screen changes anyway
 
 export class ScreenPanel implements vscode.Disposable {
     private panel?: vscode.WebviewPanel;
     private timer?: NodeJS.Timeout;
+    private ticks = 0;
     private readonly running = new Set<string>();
     private busy = false;
+    private lastError?: string;
     private keys: Promise<unknown> = Promise.resolve();   // key events go one after another, in order
     private readonly disposables: vscode.Disposable[] = [];
 
-    constructor() {
+    constructor(private readonly output?: vscode.OutputChannel) {
         this.disposables.push(
             vscode.debug.registerDebugAdapterTrackerFactory('bmasm', { createDebugAdapterTracker: s => this.tracker(s) }),
             vscode.debug.onDidStartDebugSession(s => {
@@ -22,8 +25,39 @@ export class ScreenPanel implements vscode.Disposable {
                     this.show(true);
             }),
             vscode.debug.onDidChangeActiveDebugSession(() => this.refresh()),
+            vscode.debug.onDidChangeActiveStackItem(() => this.refresh()),
             vscode.debug.onDidTerminateDebugSession(s => { this.running.delete(s.id); this.refresh(); }),
+            vscode.commands.registerCommand('x16basic.rerun', () => this.rerun()),
         );
+    }
+
+    /**
+     * Runs the program again from the start without restarting the emulator, with any changes to the source: the
+     * debug mode tokenises it again. If the debugger is paused it's continued, as the re-run happens at the next
+     * statement.
+     */
+    async rerun() {
+        const session = vscode.debug.activeDebugSession;
+        if (!isBasicSession(session))
+            return void vscode.window.showWarningMessage('X16 BASIC: this needs a BASIC program being debugged.');
+
+        for (const document of vscode.workspace.textDocuments)
+            if (document.isDirty && document.languageId === 'x16basic')
+                await document.save();
+
+        try {
+            const response = await session.customRequest('x16Mode', { command: 'rerun' });
+            const result = response?.Result as { error?: string; when?: string } | undefined; // X16D's responses are PascalCase
+            if (!result)
+                return void vscode.window.showWarningMessage("X16 BASIC: the BASIC debugger didn't answer; it may be an older version without Re-run.");
+            if (result.error)
+                return void vscode.window.showWarningMessage(`X16 BASIC: ${result.error}`);
+
+            if (this.isPaused(session))
+                await vscode.commands.executeCommand('workbench.action.debug.continue');
+        } catch (e: any) {
+            vscode.window.showErrorMessage(`X16 BASIC: couldn't run the program again: ${e.message ?? e}`);
+        }
     }
 
     private tracker(session: vscode.DebugSession): vscode.DebugAdapterTracker | undefined {
@@ -69,13 +103,27 @@ export class ScreenPanel implements vscode.Disposable {
         this.refresh();
     }
 
-    /** Polls while the active BASIC session runs and the tab can be seen; one frame when it stops. */
+    /**
+     * Paused is when VS Code has a stack frame or thread of the session focused, which it only does while it's
+     * stopped. That's VS Code's own view, so it doesn't depend on seeing every message go by.
+     */
+    private isPaused(session: vscode.DebugSession): boolean {
+        const item = vscode.debug.activeStackItem;
+        return !!item && item.session.id === session.id;
+    }
+
+    /**
+     * Polls while there's a BASIC session and the tab can be seen: every tick while it runs, less often while it's
+     * paused, so the screen can't get stuck if the state is ever wrong.
+     */
     private refresh() {
         const session = vscode.debug.activeDebugSession;
-        const polling = !!this.panel?.visible && isBasicSession(session) && this.running.has(session.id);
+        const basic = isBasicSession(session);
+        vscode.commands.executeCommand('setContext', 'x16basic.debugging', basic); // for the debug toolbar's button
 
+        const polling = !!this.panel?.visible && basic;
         if (polling && !this.timer)
-            this.timer = setInterval(() => this.frame(), 1000 / framesPerSecond);
+            this.timer = setInterval(() => this.tick(), 1000 / framesPerSecond);
         else if (!polling && this.timer) {
             clearInterval(this.timer);
             this.timer = undefined;
@@ -84,9 +132,15 @@ export class ScreenPanel implements vscode.Disposable {
         if (!this.panel)
             return;
 
-        const state = !isBasicSession(session) ? 'none' : this.running.has(session.id) ? 'running' : 'paused';
+        const state = !basic ? 'none' : this.isPaused(session) ? 'paused' : 'running';
         this.panel.webview.postMessage({ type: 'state', state });
-        if (isBasicSession(session))
+        if (basic)
+            this.frame();
+    }
+
+    private tick() {
+        const session = vscode.debug.activeDebugSession;
+        if (isBasicSession(session) && (!this.isPaused(session) || ++this.ticks % pausedEvery === 0))
             this.frame();
     }
 
@@ -101,16 +155,26 @@ export class ScreenPanel implements vscode.Disposable {
             const png = response?.Display; // X16D's responses are PascalCase
             if (png)
                 this.panel?.webview.postMessage({ type: 'frame', png });
-        } catch {
-            // the session is ending
+            else
+                this.log(`the screen request gave no image: ${JSON.stringify(response)?.slice(0, 200)}`);
+        } catch (e: any) {
+            this.log(`the screen request failed: ${e?.message ?? e}`); // eg the session is ending
         } finally {
             this.busy = false;
         }
     }
 
+    /** To the X16 BASIC output, once each until something different happens, so a failing poll doesn't flood it. */
+    private log(message: string) {
+        if (message === this.lastError)
+            return;
+        this.lastError = message;
+        this.output?.appendLine(`X16 Screen: ${message}`);
+    }
+
     private onMessage(message: any) {
         // the toolbar's buttons: only these commands
-        if (message?.type === 'command' && ['openProgramInMemory', 'saveProgramInMemory'].includes(message.command)) {
+        if (message?.type === 'command' && ['rerun', 'openProgramInMemory', 'saveProgramInMemory'].includes(message.command)) {
             vscode.commands.executeCommand(`x16basic.${message.command}`);
             return;
         }
@@ -158,6 +222,7 @@ export class ScreenPanel implements vscode.Disposable {
 <body>
 <div id="toolbar">
     <div id="state"><span id="dot"></span><span id="stateText">Not debugging</span></div>
+    <button id="rerun" title="Run the program again from the start, with any changes to the source, without restarting the emulator" disabled>Re-run</button>
     <button id="open" title="Open the program in the emulator's memory as BASIC, in a new editor" disabled>Open as BASIC</button>
     <button id="save" title="Save the program in the emulator's memory as a .PRG" disabled>Save as PRG</button>
 </div>
@@ -170,7 +235,7 @@ export class ScreenPanel implements vscode.Disposable {
     const status = document.getElementById('status');
     const stateBox = document.getElementById('state');
     const stateText = document.getElementById('stateText');
-    const buttons = [document.getElementById('open'), document.getElementById('save')];
+    const buttons = [document.getElementById('rerun'), document.getElementById('open'), document.getElementById('save')];
     const held = new Set();
     let state = 'none';
 
@@ -186,6 +251,7 @@ export class ScreenPanel implements vscode.Disposable {
             : document.activeElement === screen ? 'Typing goes to the X16' : 'Click the screen to type';
     }
 
+    document.getElementById('rerun').addEventListener('click', () => vscode.postMessage({ type: 'command', command: 'rerun' }));
     document.getElementById('open').addEventListener('click', () => vscode.postMessage({ type: 'command', command: 'openProgramInMemory' }));
     document.getElementById('save').addEventListener('click', () => vscode.postMessage({ type: 'command', command: 'saveProgramInMemory' }));
 

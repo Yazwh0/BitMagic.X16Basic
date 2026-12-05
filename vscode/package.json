@@ -120,6 +120,13 @@
                 "title": "Open the Program in Memory",
                 "category": "X16 BASIC",
                 "enablement": "inDebugMode"
+            },
+            {
+                "command": "x16basic.rerun",
+                "title": "Re-run BASIC Program",
+                "category": "X16 BASIC",
+                "icon": "$(debug-rerun)",
+                "enablement": "x16basic.debugging"
             }
         ],
         "viewsWelcome": [
@@ -169,6 +176,17 @@
                 {
                     "command": "x16basic.openProgramInMemory",
                     "when": "inDebugMode && debugType == bmasm"
+                },
+                {
+                    "command": "x16basic.rerun",
+                    "when": "x16basic.debugging"
+                }
+            ],
+            "debug/toolbar": [
+                {
+                    "command": "x16basic.rerun",
+                    "when": "x16basic.debugging",
+                    "group": "navigation@100"
                 }
             ]
         },
@@ -314,7 +332,8 @@
         "watch": "tsc -watch -p ./",
         "debugmode": "node scripts/copy-debugmode.js",
         "test": "node --test out/test/launch.test.js out/test/analysis.test.js out/test/keys.test.js out/test/template.test.js out/test/prg.test.js",
-        "tool": "node scripts/copy-tool.js"
+        "tool": "node scripts/copy-tool.js",
+        "dev": "node scripts/dev-build.js"
     },
     "devDependencies": {
         "@types/node": "^20.0.0",

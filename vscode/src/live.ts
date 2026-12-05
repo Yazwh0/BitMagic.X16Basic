@@ -13,6 +13,12 @@ interface LiveState {
     freeMemory: number;
 }
 
+/** VS Code only has a stack frame or thread of a session focused while it's stopped. */
+export function isPaused(session: vscode.DebugSession): boolean {
+    const item = vscode.debug.activeStackItem;
+    return !!item && item.session.id === session.id;
+}
+
 export function isBasicSession(session: vscode.DebugSession | undefined): session is vscode.DebugSession {
     return !!session && session.type === 'bmasm' && session.configuration.x16basic === true;
 }
@@ -38,6 +44,7 @@ export class LiveMonitor implements vscode.WebviewViewProvider, vscode.Disposabl
             this.decoration,
             vscode.debug.registerDebugAdapterTrackerFactory('bmasm', { createDebugAdapterTracker: s => this.tracker(s) }),
             vscode.debug.onDidChangeActiveDebugSession(() => this.refresh()),
+            vscode.debug.onDidChangeActiveStackItem(() => this.refresh()),
             vscode.debug.onDidTerminateDebugSession(s => { this.running.delete(s.id); this.refresh(); }),
         );
     }
@@ -80,7 +87,7 @@ export class LiveMonitor implements vscode.WebviewViewProvider, vscode.Disposabl
     /** Polls while the active BASIC session is running; asks once when it stops so the view is current. */
     private refresh() {
         const session = vscode.debug.activeDebugSession;
-        const polling = isBasicSession(session) && this.running.has(session.id);
+        const polling = isBasicSession(session) && !isPaused(session);
 
         if (polling && !this.timer)
             this.timer = setInterval(() => this.poll(), 250);
@@ -110,7 +117,7 @@ export class LiveMonitor implements vscode.WebviewViewProvider, vscode.Disposabl
             if (!state)
                 return;
 
-            if (!stopped && this.running.has(session.id))
+            if (!stopped && !isPaused(session))
                 this.decorate(state);
             this.post(state, stopped);
         } catch {
