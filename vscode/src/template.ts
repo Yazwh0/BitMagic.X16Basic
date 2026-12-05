@@ -35,9 +35,18 @@ export const launchJson = JSON.stringify({
     ],
 }, null, 4) + '\n';
 
+/** VSCode offers to install these when the project is opened without them: this extension, and the X16 docs. */
+export const extensionsJson = JSON.stringify({
+    recommendations: [
+        'yazwh0.bitmagic-x16basic',
+        'yazwh0.bitmagic-x16documentation',
+    ],
+}, null, 4) + '\n';
+
 export const projectFiles: Record<string, string> = {
     'main.bas': mainBas,
     '.vscode/launch.json': launchJson,
+    '.vscode/extensions.json': extensionsJson,
 };
 
 /**
