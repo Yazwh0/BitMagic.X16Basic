@@ -14,6 +14,8 @@ test('writes the project into an empty folder', () => {
     assert.deepEqual(skipped, []);
     assert.ok(fs.existsSync(path.join(folder, 'main.bas')));
     assert.equal(JSON.parse(fs.readFileSync(path.join(folder, '.vscode', 'launch.json'), 'utf8')).configurations[0].type, 'x16basic');
+    const extensions = JSON.parse(fs.readFileSync(path.join(folder, '.vscode', 'extensions.json'), 'utf8'));
+    assert.deepEqual(extensions.recommendations, ['yazwh0.bitmagic-x16basic', 'yazwh0.bitmagic-x16documentation']);
 });
 
 test('leaves files that are already there', () => {
@@ -23,7 +25,7 @@ test('leaves files that are already there', () => {
     const { written, skipped } = writeProject(folder);
 
     assert.deepEqual(skipped, ['main.bas']);
-    assert.deepEqual(written, ['.vscode/launch.json']);
+    assert.deepEqual(written, ['.vscode/launch.json', '.vscode/extensions.json']);
     assert.equal(fs.readFileSync(path.join(folder, 'main.bas'), 'utf8'), '10 REM MINE\n');
 });
 

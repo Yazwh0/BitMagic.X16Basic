@@ -10,6 +10,7 @@ public sealed partial class BasicDebugMode
     {
         "live" => Live(arguments?.Value<int?>("maxVariables") ?? 200),
         "program" => ProgramInMemory(),
+        "rerun" => Rerun(),
         _ => null,
     };
 

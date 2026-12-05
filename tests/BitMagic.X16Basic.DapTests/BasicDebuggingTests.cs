@@ -139,6 +139,66 @@ public sealed class BasicDebuggingTests
         Assert.AreEqual("10 C=1\n20 B=2\n30 STOP\n", program.Value<string>("text"));
     }
 
+    [TestMethod]
+    public void RerunWhilePausedPicksUpEdits()
+    {
+        using var client = DapClient.Start();
+        var source = client.Launch("10 B=5\n20 GOTO 20\n", breakpointLines: [2]);
+        client.WaitForStop();
+        Assert.AreEqual("5", client.Evaluate("B"));
+
+        // edit the file, run it again, and carry on: it starts from the top, with the edit
+        File.WriteAllText(source, "10 B=7\n20 GOTO 20\n");
+        var raw = client.ModeRequest("rerun");
+        Assert.AreEqual("next statement", raw!.Value<string>("when"));
+        client.Continue();
+
+        Assert.AreEqual(StoppedEvent.ReasonValue.Breakpoint, client.WaitForStop().Reason);
+        Assert.AreEqual("7", client.Evaluate("B"));
+    }
+
+    [TestMethod]
+    public void RerunFromReady()
+    {
+        using var client = DapClient.Start();
+        var source = client.Launch("10 B=5\n20 END\n");
+
+        // wait for the program to finish and BASIC to be back at READY
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!(Ran(client) && !client.ModeRequest("live")!.Value<bool>("running")))
+        {
+            Assert.IsLessThan(deadline, DateTime.UtcNow, "The first program didn't finish.");
+            System.Threading.Thread.Sleep(200);
+        }
+
+        File.WriteAllText(source, "10 B=7\n20 GOTO 20\n");
+        client.SetBreakpoints(source, 2);
+        Assert.AreEqual("now", client.ModeRequest("rerun")!.Value<string>("when"));
+
+        Assert.AreEqual(StoppedEvent.ReasonValue.Breakpoint, client.WaitForStop().Reason);
+        Assert.AreEqual("7", client.Evaluate("B"));
+    }
+
+    // the first program has run once it has set B
+    private static bool Ran(DapClient client) =>
+        client.ModeRequest("live")!["variables"]!.Any(v => v.Value<string>("name") == "B");
+
+    [TestMethod]
+    public void RerunWithErrorsLeavesTheProgramAlone()
+    {
+        using var client = DapClient.Start();
+        var source = client.Launch("10 B=5\n20 GOTO 20\n", breakpointLines: [2]);
+        client.WaitForStop();
+
+        File.WriteAllText(source, "10 B=7\nPRINT \"NO LINE NUMBER\"\n");
+        StringAssert.Contains(client.ModeRequest("rerun")!.Value<string>("error"), "has errors");
+
+        // carries on as before
+        client.Continue();
+        client.WaitForStop();
+        Assert.AreEqual("5", client.Evaluate("B"));
+    }
+
     /// <summary>
     /// How long a tight loop takes under the debugger, compared with the same loop without it
     /// (TI is the jiffy clock, 60 a second, so the program times itself in emulated time).

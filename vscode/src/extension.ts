@@ -18,7 +18,7 @@ export function activate(context: vscode.ExtensionContext) {
     // starts, by when the old X16D is already running. So wake it up now, while a BASIC folder is opening.
     vscode.extensions.getExtension('yazwh0.bitmagic')?.activate().then(undefined, e => output.appendLine(`Couldn't start the BitMagic extension: ${e}`));
     const live = new LiveMonitor();
-    const screen = new ScreenPanel();
+    const screen = new ScreenPanel(output);
     registerEditorSupport(context);
     registerPrgCommands(context, output);
 

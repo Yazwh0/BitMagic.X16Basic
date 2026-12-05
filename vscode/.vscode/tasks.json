@@ -13,6 +13,19 @@
                 "cwd": "${workspaceFolder}"
             },
             "problemMatcher": "$tsc"
+        },
+        {
+            "label": "build everything",
+            "type": "process",
+            "command": "npm",
+            "args": ["run", "dev"],
+            "windows": {
+                "command": "npm.cmd"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$tsc", "$msCompile"]
         }
     ]
 }
