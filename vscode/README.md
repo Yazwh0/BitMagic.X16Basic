@@ -19,9 +19,14 @@ Debug Commander X16 BASIC programs in VS Code, running on the BitMagic emulator.
 
 Editing: syntax colouring for all X16 keywords, problems shown as you type (missing line numbers, duplicates, lines out of order, GOTOs to lines that don't exist), hovers for keywords and for the line a GOTO goes to, and Go to Definition on a line number.
 
+With the [X16 Reference](https://marketplace.visualstudio.com/items?itemName=yazwh0.bitmagic-x16documentation) extension installed, keyword hovers link to the keyword's entry in the X16 Programmer's Reference Guide, and `Ctrl+F1` on a keyword opens it beside your code: BASIC's `LOAD`, not the kernal's.
+
 ## Use
 
-To start from scratch, run "X16 BASIC: Create X16 BASIC Project" (or the button in the Explorer when no folder is open). It writes a short `main.bas` and a `launch.json` into the folder you pick, without overwriting anything already there, and opens it.
+To start from scratch, run "X16 BASIC: Create X16 BASIC Project" (or the button in the Explorer when no folder is open). It writes a short `main.bas` and a `launch.json` into the folder you pick, without overwriting anything already there, and opens it. It also writes:
+
+- `.vscode/extensions.json`, so VS Code offers this extension and the X16 docs extension to anyone who opens the project without them.
+- `cspell.json` and `.vscode/x16basic-words.txt`, so [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) knows the BASIC keywords and doesn't flag `GOSUB`, `VPOKE` and the like. Its *Add to dictionary* quick fix adds your own words to the same list.
 
 Open a `.bas` file written with line numbers and press F5, or use the Debug button on the editor's title bar. To set it up in `launch.json`:
 
