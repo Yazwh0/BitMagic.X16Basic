@@ -1,6 +1,7 @@
 // The files for a new X16 BASIC project. No vscode dependency, so it can be tested on its own.
 import * as fs from 'fs';
 import * as path from 'path';
+import { cspellJson, wordList, wordListPath } from './spelling';
 
 /** The starter program: something to step through, with a GOSUB, a loop and an INPUT to type into. */
 export const mainBas = `10 PRINT "{CLR}HELLO FROM X16 BASIC!"
@@ -47,6 +48,8 @@ export const projectFiles: Record<string, string> = {
     'main.bas': mainBas,
     '.vscode/launch.json': launchJson,
     '.vscode/extensions.json': extensionsJson,
+    'cspell.json': cspellJson,
+    [wordListPath]: wordList,
 };
 
 /**

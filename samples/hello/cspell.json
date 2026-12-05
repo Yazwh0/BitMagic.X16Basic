@@ -1,0 +1,13 @@
+{
+    "version": "0.2",
+    "dictionaryDefinitions": [
+        {
+            "name": "x16basic",
+            "path": "./.vscode/x16basic-words.txt",
+            "addWords": true
+        }
+    ],
+    "dictionaries": [
+        "x16basic"
+    ]
+}

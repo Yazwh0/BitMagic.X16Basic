@@ -21,7 +21,10 @@ Editing: syntax colouring for all X16 keywords, problems shown as you type (miss
 
 ## Use
 
-To start from scratch, run "X16 BASIC: Create X16 BASIC Project" (or the button in the Explorer when no folder is open). It writes a short `main.bas` and a `launch.json` into the folder you pick, without overwriting anything already there, and opens it.
+To start from scratch, run "X16 BASIC: Create X16 BASIC Project" (or the button in the Explorer when no folder is open). It writes a short `main.bas` and a `launch.json` into the folder you pick, without overwriting anything already there, and opens it. It also writes:
+
+- `.vscode/extensions.json`, so VS Code offers this extension and the X16 docs extension to anyone who opens the project without them.
+- `cspell.json` and `.vscode/x16basic-words.txt`, so [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) knows the BASIC keywords and doesn't flag `GOSUB`, `VPOKE` and the like. Its *Add to dictionary* quick fix adds your own words to the same list.
 
 Open a `.bas` file written with line numbers and press F5, or use the Debug button on the editor's title bar. To set it up in `launch.json`:
 

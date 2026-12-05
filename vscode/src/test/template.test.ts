@@ -25,7 +25,7 @@ test('leaves files that are already there', () => {
     const { written, skipped } = writeProject(folder);
 
     assert.deepEqual(skipped, ['main.bas']);
-    assert.deepEqual(written, ['.vscode/launch.json', '.vscode/extensions.json']);
+    assert.deepEqual(written, ['.vscode/launch.json', '.vscode/extensions.json', 'cspell.json', '.vscode/x16basic-words.txt']);
     assert.equal(fs.readFileSync(path.join(folder, 'main.bas'), 'utf8'), '10 REM MINE\n');
 });
 
