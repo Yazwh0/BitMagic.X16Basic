@@ -2,7 +2,7 @@
     "name": "bitmagic-x16basic",
     "displayName": "BitMagic X16 BASIC",
     "description": "Debug Commander X16 BASIC: breakpoints, stepping, GOSUB call stack, variables and arrays, watches, and stop on error. Built on the BitMagic X16 debugger.",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "publisher": "yazwh0",
     "icon": "icon.png",
     "license": "GPL-3.0-or-later",
@@ -205,6 +205,23 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Open the X16 Screen tab, which shows the display and takes typing, when a BASIC program starts debugging."
+                },
+                "bitMagicX16Basic.screenScale": {
+                    "type": "string",
+                    "enum": [
+                        "fit",
+                        "1",
+                        "2",
+                        "3"
+                    ],
+                    "enumDescriptions": [
+                        "As big as the tab, keeping the shape",
+                        "640x480, the X16's own size",
+                        "Twice the size, 1280x960",
+                        "Three times the size, 1920x1440"
+                    ],
+                    "default": "fit",
+                    "description": "How big the X16 Screen tab draws the display. Also set with the Scale dropdown in the tab's toolbar; the fixed sizes scroll if the tab is smaller."
                 },
                 "bitMagicX16Basic.charset": {
                     "type": "string",
